@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BRKT NO.2 QR Inspection Guide (KO / RU / ZH / NE)</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    :root { --bg: #f5f7fa; --card: #ffffff; --text: #111827; --muted: #6b7280; --accent: #2563eb; --border: #e5e7eb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 20px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .lang-btns button { border: 1px solid var(--border); background: var(--card); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .lang-btns button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; background: #eef2f7; }
+    .qr-box { display: flex; justify-content: center; padding: 8px; background: #fff; border: 1px dashed var(--border); border-radius: 8px; }
+    .title { font-size: 16px; font-weight: 700; margin: 0; }
+    .desc { font-size: 14px; line-height: 1.5; margin: 0; color: #374151; }
+    .meta { font-size: 12px; color: var(--muted); word-break: break-all; }
+    .viewer { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; max-width: 560px; margin: 24px auto; }
+    .viewer img { width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; margin: 12px 0; }
+    .btn { border: 1px solid var(--border); background: var(--card); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    @media print { .no-print { display: none; } body { background: #fff; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar no-print">
+      <div class="lang-btns" id="langBar">
+        <button data-lang="ko">한국어</button>
+        <button data-lang="ru">Русский</button>
+        <button data-lang="zh">中文</button>
+        <button data-lang="ne">नेपाली</button>
+      </div>
+      <div>
+        <button class="btn" id="allBtn">전체 QR 보기</button>
+        <button class="btn" onclick="window.print()">인쇄</button>
+      </div>
+    </div>
+    <div id="app"></div>
+  </div>
+
+  <script>
+    const STEPS = [
+      {
+        id: 1,
+        image: "images/brkt_no2_1_appearance.jpg",
+        i18n: {
+          ko: { title: "1. BRKT NO.2 버·스크래치·크랙 확인", desc: "전단면 버(Burr), 찍힘·스크래치, 굽힘부 크랙 및 주름 여부를 육안으로 확인하세요." },
+          ru: { title: "1. BRKT NO.2 заусенцы, царапины и трещины", desc: "Визуально проверьте кромки реза на заусенцы, вмятины, царапины, трещины и складки на гибах." },
+          zh: { title: "1. BRKT NO.2 毛刺、划伤与裂纹检查", desc: "目视检查剪切面毛刺、压伤、划伤，以及折弯处是否存在裂纹或起皱。" },
+          ne: { title: "१. BRKT NO.2 बुर, स्क्र्याच र चिरा जाँच", desc: "काटेको किनारामा बुर, खोपिएको, स्क्र्याच र मोडिएको ठाउँमा चिरा वा मुजा छ कि छैन हेर्नुहोस्।" }
+        }
+      },
+      {
+        id: 2,
+        image: "images/brkt_no2_2_shape.jpg",
+        i18n: {
+          ko: { title: "2. BRKT NO.2 홀·형상·변형 확인", desc: "펀칭 홀 누락·찌그러짐, 플랜지 각도 및 평탄도(뒤틀림·휨)를 검사구 또는 게이지로 확인하세요." },
+          ru: { title: "2. BRKT NO.2 отверстия, геометрия и коробление", desc: "Проверьте наличие и форму отверстий, углы фланцев и плоскостность по контрольному приспособлению или калибру." },
+          zh: { title: "2. BRKT NO.2 孔位、形状与变形确认", desc: "使用检具或量规检查冲孔漏冲/变形、翻边角度及平面度（翘曲、弯曲）。" },
+          ne: { title: "२. BRKT NO.2 प्वाल, आकार र बाङ्गोपन जाँच", desc: "प्वाल छुटेको वा थिचिएको, किनाराको कोण र समतलपन गेज वा फिक्स्चरबाट जाँच्नुहोस्।" }
+        }
+      },
+      {
+        id: 3,
+        image: "images/brkt_no2_3_surface.jpg",
+        i18n: {
+          ko: { title: "3. BRKT NO.2 이물·방청·혼입 확인", desc: "표면 이물·라벨 잔여물·녹 발생 여부를 확인하고, 적재 전 방청 및 혼입 여부를 점검하세요." },
+          ru: { title: "3. BRKT NO.2 загрязнения и антикоррозия", desc: "Проверьте отсутствие посторонних частиц, остатков этикеток и ржавчины; перед укладкой проверьте антикоррозию и пересортицу." },
+          zh: { title: "3. BRKT NO.2 异物、防锈与混料确认", desc: "确认表面无异物、标签残留及锈蚀，装箱前检查防锈状态与混料防错。" },
+          ne: { title: "३. BRKT NO.2 फोहोर, खियारोक र मिसावट जाँच", desc: "सतहमा फोहोर, लेबलको टाँस र खिया छैन भनी जाँच्नुहोस्; प्याक गर्नुअघि खियारोक र मिसावट जाँच्नुहोस्।" }
+        }
+      }
+    ];
+
+    const params = new URLSearchParams(location.search);
+    let currentLang = ["ko", "ru", "zh", "ne"].includes(params.get("lang")) ? params.get("lang") : "ko";
+    let selectedStep = params.get("step") ? Number(params.get("step")) : null;
+
+    function stepUrl(stepId, lang) {
+      const u = new URL(location.href);
+      u.searchParams.set("step", stepId);
+      u.searchParams.set("lang", lang);
+      return u.toString();
+    }
+
+    function renderLangButtons() {
+      document.querySelectorAll("#langBar button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.lang === currentLang);
+        btn.onclick = () => {
+          currentLang = btn.dataset.lang;
+          const u = new URL(location.href);
+          u.searchParams.set("lang", currentLang);
+          history.replaceState(null, "", u.toString());
+          render();
+        };
+      });
+    }
+
+    function render() {
+      renderLangButtons();
+      const app = document.getElementById("app");
+      app.innerHTML = "";
+
+      const step = STEPS.find(s => s.id === selectedStep);
+      if (step) {
+        const t = step.i18n[currentLang];
+        const box = document.createElement("div");
+        box.className = "viewer";
+        box.innerHTML = `
+          <h2 class="title">${t.title}</h2>
+          <img src="${step.image}" alt="${t.title}" />
+          <p class="desc">${t.desc}</p>
+        `;
+        app.appendChild(box);
+        return;
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "grid";
+
+      STEPS.forEach(s => {
+        const t = s.i18n[currentLang];
+        const url = stepUrl(s.id, currentLang);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <img src="${s.image}" alt="${t.title}" />
+          <h3 class="title">${t.title}</h3>
+          <p class="desc">${t.desc}</p>
+          <div class="qr-box" id="qr-${s.id}"></div>
+          <div class="meta">${url}</div>
+        `;
+        grid.appendChild(card);
+        new QRCode(card.querySelector(`#qr-${s.id}`), { text: url, width: 148, height: 148 });
+      });
+
+      app.appendChild(grid);
+    }
+
+    document.getElementById("allBtn").onclick = () => {
+      selectedStep = null;
+      const u = new URL(location.href);
+      u.searchParams.delete("step");
+      history.replaceState(null, "", u.toString());
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
